@@ -1,2 +1,27 @@
-# accamatrix-acca-builder
-accamatrix-acca-builder
+# AccaMatrix Acca Builder V1
+
+Private research, browser-local data; no automatic betting, paid APIs, or fabricated historical data. This is a static web app, not a WordPress plugin.
+
+## Deploy on GitHub and Vercel
+1. Extract this ZIP. Open the accamatrix-acca-builder folder.
+2. Create a new repository on GitHub (e.g. accamatrix-acca-builder). Keep it private if desired.
+3. Upload the **contents** of this folder into the repository root (index.html, app.mjs, engine.mjs, style.css, vercel.json, README.md, test.mjs). Commit.
+4. In Vercel choose Add New Project and import that repository. Choose Other / no framework preset, root directory repository root, no build command, output directory repository root (default for plain static sites). Deploy.
+5. Open the generated Vercel address. No environment variables or database needed. If private access to the interface is important, use your hosting provider's access protection; V1 has no login. The interface can be publicly reached, but imported data is kept in each individual browser's IndexedDB, not the repository or Vercel.
+6. Browser data is tied to the exact origin/profile. Export a JSON backup from Data centre before switching domain, device or browser profile; restore it on the new origin. Incognito data is usually discarded when closed.
+
+Local testing: run `python3 -m http.server 8000` in the folder, open http://localhost:8000. Do not double-click index.html (module loading may fail under file://). Engine tests: `node test.mjs`.
+
+## First use
+- From Football-Data.co.uk download permitted CSVs of actual results for your chosen leagues/seasons. Confirm usage terms; no direct download/synchronisation is performed by V1. Upload the files using Data centre > Import historical results. At least two seasons per league is a reasonable starting point for chronological testing. No sample historical data is bundled.
+- Columns: Div, Date, HomeTeam, AwayTeam, FTHG, FTAG, optionally HTHG, HTAG. Dates accepted in DD/MM/YY, DD/MM/YYYY or YYYY-MM-DD. Missing final scores are skipped; missing/invalid half-time data means half-time markets are not evaluated for those records. Exact duplicate league/date/home/away keys are ignored (first record wins). Div/team names must stay consistent; renamed teams or codes need manual reconciliation.
+- Backtesting: choose a later validation date range. Default starts at the 70% chronological split. Keep the parameters fixed before reviewing results. History includes all earlier dates only; same-day results are excluded even if earlier kick-off times existed. The app scores every historical match independently, takes the best qualifying market per fixture, then the top two/three different fixtures per day. Missing outcomes are excluded from settled strike rates. Avoid tuning on the validation period; use a fresh later period or prospective tests.
+- Data centre > Fixture CSV template: fill Div, Date, HomeTeam, AwayTeam. Import or add fixtures manually. The same league code and team spelling as the historical data are essential. No fixture API, kickoff times, automatic data import or automatic online fixture discovery yet.
+- Daily selections: choose the fixture date; analyse. One candidate per fixture. PASS if insufficient qualifying candidates. Save research tickets before kickoff manually (app does not know kickoff time; cannot independently certify same-day entries). Past dates cannot be saved to the prospective tracker. Each day allows one double and treble and one single per fixture; existing records are preserved.
+- Paper tracker: import final results in Data centre to settle. You may optionally input actual decimal odds for the complete single/double/treble; 1pt flat net profit = odds - 1 for hit, -1 for miss. No odds = no P/L. No commission, void/scratch, deductions, partial settlements or postponed-match reconciliation. Missing results remain pending. Singles/doubles/trebles are overlapping records; do not interpret combined hit rate as independent.
+- Export JSON backups regularly and CSV results when needed. A restore replaces local data; only import your own trusted backups.
+
+## Method and limits
+The weighted score combines historical L10 and L20 frequencies (30%), venue L10 (25%), recent L5 (20%), an independent Poisson estimate (15%), and recent league base rate (10%). Frequencies reflect each team's prior matches oriented to today's home/away role. Venue-specific goal scoring and conceding rates are shrunk toward the league mean using 5 pseudo matches; goal model lambdas are bounded 0.05–5. Final score probabilities sum a truncated Poisson score matrix (0–20 goals per side), normalized. First/second-half markets use empirical components only, re-normalizing weights. Defaults require 10 complete L10 samples per team, 5 venue results per team, 30 league results, and a minimum 80 research score. Missing minimum samples produce PASS. No standalone team Elo, H2H, subjective adjustment, injuries, lineup data, xG, calibrated win probabilities, or validated selection edges. Score weights and cutoffs are hypotheses, not a guarantee.
+League/base rate component uses at most 200 earlier league matches; venue history is restricted to same league, last 10 at matching venue. Data across seasons is included if provided. No odds are necessary for ranking. The Wilson intervals shown for hit rates are descriptive, and correlated matches/tickets may invalidate independence assumptions. Backtests report hit counts rather than pretend historical profits.
+Tests use synthetic data only, never claimed as historical records. No deployment performed.

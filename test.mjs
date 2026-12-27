@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {importCSV,merge,dateISO,outcome,poisson,rank,backtest,groups,stats,defaults} from './engine.mjs';
+const f={league:'E0',date:'2026-01-01',home:'A',away:'B',h:2,a:1,hh:0,ha:0};
+assert.equal(dateISO('31/02/26'),'');assert.equal(dateISO('26/12/26'),'2026-12-26');
+let imp=importCSV('Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,HTHG,HTAG\r\nE0,01/01/26,"A, FC",B,2,1,0,0\r\nE0,02/01/26,C,D,,,,' );assert.equal(imp.rows.length,1);assert.equal(imp.skipped,1);assert.equal(imp.rows[0].home,'A, FC');assert.equal(merge(imp.rows,imp.rows).length,1);
+assert.equal(outcome(f,'SH'),true);assert.equal(outcome(f,'FH'),false);assert.equal(outcome({...f,hh:null},'FH'),null);assert.equal(outcome(f,'O25'),true);assert.equal(outcome(f,'BTS'),true);
+assert.ok(Math.abs(poisson(1.5,1.5,'O25')-(1-Math.exp(-3)*(1+3+4.5)))<1e-9);
+let history=[];for(let i=1;i<=25;i++)history.push({...f,date:'2025-12-'+String(i).padStart(2,'0')});let cfg={...defaults,minLeague:10,minScore:80,markets:['O15','FH']};
+let a=rank(history,[f],cfg)[0];assert.equal(a.top.market,'O15');assert.equal(a.candidates.find(x=>x.market==='FH').score,0);
+let b=rank([...history,{...f,h:0,a:0}],[f],cfg)[0];assert.deepEqual(a.candidates,b.candidates);
+assert.equal(rank([],[f],cfg)[0].top,null);
+assert.equal(groups([a,a])[0].double.length,0);
+let bt=backtest([...history,f],'2026-01-01','2026-01-01',cfg);assert.equal(bt.days.length,1);assert.equal(stats([[bt.rows[0]]]).wins,1);
+console.log('All engine tests passed: dates, CSV, duplicate prevention, outcomes, Poisson, missing data, chronology, ranking, ticket uniqueness, settlement.');
